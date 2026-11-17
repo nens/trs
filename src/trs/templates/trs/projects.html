@@ -1,5 +1,5 @@
 {% extends "trs/base.html" %}
-{% load trs_formatting %}
+{% load trs_formatting humanize %}
 
 {% block full-width %}
   <h1>
@@ -35,7 +35,8 @@
         <th class="rotated-header">Verliesuren</th>
         <th class="rotated-header">
           Opdrachtsom
-          <br>min kosten derden</th>
+          <br>min kosten derden
+          <br>plus overboekingen</th>
         <th class="text-right">&nbsp;</th>
         <th class="rotated-header">Omzet</th>
         <th class="rotated-header">
@@ -79,7 +80,14 @@
             {{ line.project.overbooked|hours }}
           </td>
           <td class="text-right">
-            {{ line.project.net_contract_amount|money }}
+            {% if line.project.net_contract_amount == line.project.contract_amount %}
+              {{ line.project.net_contract_amount|money }}
+            {% else %}
+              <span title="Opdrachtsom: {{ line.project.contract_amount|intcomma }}">
+                {{ line.project.net_contract_amount|money }}
+              </span>
+
+            {% endif %}
           </td>
           <td class="text-right"
               {% if line.project.budget_not_ok_hint %}title="{{ line.project.budget_not_ok_hint }}"{% endif %}>
