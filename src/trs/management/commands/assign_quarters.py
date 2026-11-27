@@ -45,6 +45,7 @@ class Command(BaseCommand):
                     WorkAssignment.objects.create(
                         hours=hours_booked,
                         hourly_tariff=member.standard_hourly_tariff(),
+                        # Note: some projects might need a tariff of zero.
                         assigned_on=next_project,
                         assigned_to=member,
                     )
