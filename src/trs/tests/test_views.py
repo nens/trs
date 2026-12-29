@@ -64,6 +64,80 @@ class PersonViewTestCase(TestCase):
         view = views.PersonView(kwargs={"pk": self.person.pk})
         self.assertEqual(view.person, self.person)
 
+    def test_project_totals(self):
+        ensure_year_weeks_are_present()
+        user = factories.UserFactory.create()
+        self.client.force_login(user)
+        current_week = views.this_year_week()
+        first = factories.WorkAssignmentFactory(
+            assigned_to=user.person, assigned_on__end=current_week, hours=12
+        )
+        factories.WorkAssignmentFactory(
+            assigned_to=user.person,
+            assigned_on__end=current_week,
+            assigned_on__internal=True,
+            hours=8,
+        )
+        factories.BookingFactory(
+            booked_by=user.person,
+            booked_on=first.assigned_on,
+            year_week=first.assigned_on.start,
+            hours=3,
+        )
+        factories.BookingFactory(
+            booked_by=user.person,
+            booked_on=first.assigned_on,
+            year_week=current_week,
+            hours=5,
+        )
+
+        response = self.client.get(user.person.get_absolute_url())
+        self.assertContains(
+            response,
+            '<div class="description-key">Werkvoorraad op externe projecten</div>'
+            "<div>4</div>",
+            html=True,
+        )
+        self.assertContains(
+            response,
+            """
+            <tfoot>
+              <tr>
+                <th colspan="3">Totaal</th>
+                <th class="text-right">20</th>
+                <th class="text-right">8</th>
+                <th class="text-right">5</th>
+                <th colspan="2"></th>
+              </tr>
+            </tfoot>
+            """,
+            html=True,
+        )
+
+    def test_project_totals_only_include_visible_projects(self):
+        ensure_year_weeks_are_present()
+        self.client.force_login(factories.UserFactory.create())
+        internal = factories.WorkAssignmentFactory(
+            assigned_to=self.person, assigned_on__internal=True, hours=40
+        )
+        factories.BookingFactory(
+            booked_by=self.person, booked_on=internal.assigned_on, hours=7
+        )
+        factories.WorkAssignmentFactory(
+            assigned_to=self.person, assigned_on__archived=True, hours=16
+        )
+        url = self.person.get_absolute_url()
+        response = self.client.get(url)
+        self.assertEqual(
+            response.context["view"].totals,
+            {"budget": 0, "booked": 0, "booked_this_year": 0},
+        )
+        response = self.client.get(url, {"filter": "all"})
+        self.assertEqual(
+            response.context["view"].totals,
+            {"budget": 16, "booked": 0, "booked_this_year": 0},
+        )
+
 
 class ProjectsViewTestCase(TestCase):
     def setUp(self):
