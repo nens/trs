@@ -13,6 +13,9 @@ Changelog of TRS
 
 - Beautified the free day overview + added totals + afas link.
 
+- The person view now totals assigned and booked hours for the visible projects
+  and shows the remaining hours on external projects again.
+
 
 3.0 (2026-01-26)
 ----------------

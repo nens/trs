@@ -759,6 +759,13 @@ class PersonView(BaseView):
         return result
 
     @cached_property
+    def totals(self):
+        return {
+            key: sum(line[key] for line in self.lines)
+            for key in ["budget", "booked", "booked_this_year"]
+        }
+
+    @cached_property
     def extra_roles(self):
         num_project_leader_roles = sum(
             [
